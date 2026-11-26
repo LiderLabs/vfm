@@ -1,5 +1,8 @@
 [
-  { "email": "yourname@gmail.com",  "firstName": "Test", "lastName": "Admin",  "role": "super_admin" },
-  { "email": "yourname@gmail.com", "firstName": "Test", "lastName": "Editor", "role": "editor" },
-  { "email": "yourname@gmail.com", "firstName": "Test", "lastName": "Viewer", "role": "viewer" }
+  {
+    "email": "yourname+clerk_test@example.com",
+    "firstName": "Test",
+    "lastName": "Admin",
+    "role": "admin"
+  }
 ]

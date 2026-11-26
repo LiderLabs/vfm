@@ -4,6 +4,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { clerkMiddleware } from '@clerk/express';
 import { apiRouter } from './routes/index.js';
+import { HttpError } from './lib/http-error.js';
 
 export function createApp() {
   const app = express();
@@ -29,6 +30,11 @@ export function createApp() {
 
   // Express 5 forwards errors from async handlers here automatically.
   app.use((err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+    // Expected, deliberate errors (validation, permission rules, duplicates) carry their own status.
+    if (err instanceof HttpError) {
+      res.status(err.status).json({ error: err.code, message: err.message });
+      return;
+    }
     console.error(err);
     res.status(500).json({ error: 'internal_error', message: 'Something went wrong.' });
   });
