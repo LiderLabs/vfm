@@ -24,6 +24,9 @@ npm run db:migrate            # applies them
 cp seed/users.example.json seed/users.json
 npm run seed
 
+# 4b. seed the destination pages (no Clerk keys needed; safe to re-run)
+npm run seed:content
+
 # 5. run
 npm run dev
 curl http://localhost:4000/api/v1/health
@@ -36,6 +39,15 @@ curl http://localhost:4000/api/v1/health
 | GET | /health | none | API + database status |
 | GET | /auth/me | Bearer token | Current user, role, permissions (audits session start) |
 | POST | /auth/logout | Bearer token | Records logout in the audit log |
+| GET | /public/homepage | none | Homepage content (hero slides, stats, action tiles) |
+| GET | /public/pages | none | Published destination pages (no body) |
+| GET | /public/pages/:slug | none | One published page (404 for drafts) |
+| GET / PUT | /homepage | `content:read` / `content:publish` | Read or replace the homepage (saves go live at once) |
+| GET | /pages, /pages/:slug | `content:read` | All pages including drafts |
+| PATCH | /pages/:slug | `content:write` | Edit title, summary, body, heroImage |
+| POST | /pages/:slug/publish, /unpublish | `content:publish` | Show or hide a page on the public site |
+
+Full request/response shapes for the frontend: `docs/homepage-api.md`.
 
 ## Where to change things
 

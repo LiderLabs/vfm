@@ -1,6 +1,6 @@
 // Database schema (the "SQLAlchemy models" of this project).
 // Passwords are NOT stored here. Clerk owns credentials; we store profile, role and audit data.
-import { boolean, index, jsonb, pgTable, text, timestamp, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { boolean, index, integer, jsonb, pgTable, text, timestamp, uuid, type AnyPgColumn } from 'drizzle-orm/pg-core';
 
 // Roles are rows, not hardcoded. Adding/renaming a role later is a data change.
 export const roles = pgTable('roles', {
@@ -44,3 +44,61 @@ export const auditLogs = pgTable(
 );
 
 export type User = typeof users.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Website content (homepage + informational destination pages)
+// ---------------------------------------------------------------------------
+
+// Hero carousel. `position` is the display order (0 = first slide).
+// Column names mirror the frontend mock (headline1/headline2/btnText/btnLink/bgImage) so the
+// frontend only has to swap its data source.
+export const homepageSlides = pgTable('homepage_slides', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  position: integer('position').notNull(),
+  headline1: text('headline1').notNull(), // shown in white
+  headline2: text('headline2').notNull().default(''), // shown in gold
+  subheadline: text('subheadline').notNull().default(''),
+  btnText: text('btn_text').notNull(),
+  btnLink: text('btn_link').notNull(), // internal path, e.g. '/about' or '/pages/mandate'
+  bgImage: text('bg_image').notNull(), // URL or site-relative path. Never base64.
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// The scrolling statistics strip at the bottom of the hero.
+export const homepageStats = pgTable('homepage_stats', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  position: integer('position').notNull(),
+  label: text('label').notNull(),
+  value: text('value').notNull(), // free text on purpose: "1,245", "GH₵ 250M+"
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// The "public action" tiles under the hero.
+export const homepageActions = pgTable('homepage_actions', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  position: integer('position').notNull(),
+  title: text('title').notNull(),
+  description: text('description').notNull().default(''),
+  link: text('link').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
+
+// One row per informational destination page. The set is fixed (seeded), editors change content only.
+export const pages = pgTable(
+  'pages',
+  {
+    slug: text('slug').primaryKey(), // e.g. 'mandate'
+    title: text('title').notNull(),
+    summary: text('summary').notNull().default(''), // one or two lines for cards / meta description
+    body: text('body').notNull().default(''), // Markdown
+    heroImage: text('hero_image'), // URL or site-relative path, optional
+    position: integer('position').notNull().default(0), // order in menus and lists
+    status: text('status').notNull().default('draft'), // 'draft' | 'published'
+    publishedAt: timestamp('published_at', { withTimezone: true }),
+    updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('pages_status_position_idx').on(t.status, t.position)],
+);
+
+export type PageRow = typeof pages.$inferSelect;

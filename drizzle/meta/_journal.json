@@ -15,6 +15,13 @@
       "when": 1795691154046,
       "tag": "0001_nervous_kang",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795786130221,
+      "tag": "0002_noisy_puppet_master",
+      "breakpoints": true
     }
   ]
 }
