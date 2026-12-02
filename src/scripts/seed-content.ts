@@ -4,6 +4,7 @@
 // The homepage needs no seeding: the API serves built-in defaults until the first save.
 import { env } from '../config/env.js';
 import { db, pool } from '../db/client.js';
+import { eq } from 'drizzle-orm';
 import { pages } from '../db/schema.js';
 import { DEFAULT_PAGES } from '../content/defaults.js';
 import { recordAudit } from '../auth/audit.js';
@@ -14,6 +15,11 @@ async function main() {
     .values(DEFAULT_PAGES.map((p, position) => ({ ...p, position, status: 'draft', body: '' })))
     .onConflictDoNothing({ target: pages.slug })
     .returning({ slug: pages.slug });
+
+  // Keep the display order in step with the list above (order is not editor content).
+  for (const [position, p] of DEFAULT_PAGES.entries()) {
+    await db.update(pages).set({ position }).where(eq(pages.slug, p.slug));
+  }
 
   console.log(`Pages: ${inserted.length} added, ${DEFAULT_PAGES.length - inserted.length} already existed (${env.NODE_ENV}).`);
   if (inserted.length > 0) {

@@ -75,17 +75,24 @@ export const DEFAULT_HOMEPAGE: HomepageContent = {
   ],
 };
 
-// PROVISIONAL. The owner has not yet confirmed the list of 8 destination pages (handover section 11).
-// Edit this list once it is confirmed, then run `npm run seed:content` (it only adds missing slugs
-// and never overwrites content an editor has already saved). Slugs appear in URLs, so settle them first.
+// One editable entry for every page of the public website that has its own screen (the homepage is
+// edited separately, under /homepage). slug = the page's route on the public site without the leading
+// slash, so /open-data is 'open-data'. Run `npm run seed:content` after changing this list: it adds
+// missing slugs and refreshes their order, and never overwrites a title or content an editor saved.
 // Pages are seeded as drafts with an empty body: nothing is public until an editor publishes it.
 export const DEFAULT_PAGES: { slug: string; title: string; summary: string }[] = [
-  { slug: 'about', title: 'About the Office', summary: 'Who the Value for Money Office is and why it exists.' },
-  { slug: 'mandate', title: 'Our Mandate', summary: 'What the Office is empowered to do under Act 1172.' },
-  { slug: 'values', title: 'Our Institutional Values', summary: 'Integrity, transparency and accountability.' },
-  { slug: 'legal-foundation', title: 'Legal Foundation', summary: 'The law that establishes and governs the Office.' },
-  { slug: 'independence', title: 'Statutory Independence', summary: 'How the Office stays free from outside direction.' },
-  { slug: 'how-we-work', title: 'How We Assess Value for Money', summary: 'The approach behind our assessments.' },
-  { slug: 'leadership', title: 'Leadership and Governance', summary: 'The Board and management of the Office.' },
-  { slug: 'public-accountability', title: 'Transparency and Public Accountability', summary: 'How the Office reports to citizens.' },
+  { slug: 'about', title: 'About Us', summary: 'Who the Value for Money Office is and why it exists.' },
+  { slug: 'what-we-do', title: 'What We Do', summary: 'The Office’s statutory functions and pillars.' },
+  { slug: 'publications', title: 'News & Publications', summary: 'Press releases, reports and official frameworks.' },
+  { slug: 'contact', title: 'Contact', summary: 'How to reach the Office.' },
+  { slug: 'faq', title: 'Frequently Asked Questions', summary: 'Answers to common questions.' },
+  { slug: 'forms', title: 'Forms', summary: 'Downloadable and online forms.' },
+  { slug: 'submit', title: 'Report a Concern', summary: 'Confidential reporting of contract inflation or misuse of funds.' },
+  { slug: 'track', title: 'Track a Complaint', summary: 'Check the status of a submitted report.' },
+  { slug: 'clearance', title: 'Certificate of Clearance', summary: 'Verify a contract’s clearance.' },
+  { slug: 'sanctions', title: 'Sanctions & Debarment', summary: 'The public register of debarred contractors.' },
+  { slug: 'open-data', title: 'Open Data Portal', summary: 'National savings and project data.' },
+  { slug: 'engagement', title: 'Public Engagement', summary: 'Public hearings and citizen feedback.' },
+  { slug: 'review-panel', title: 'Review Panel', summary: 'How decisions can be reviewed.' },
+  { slug: 'whistleblower', title: 'Whistleblower Policy', summary: 'Protection for people who report.' },
 ];

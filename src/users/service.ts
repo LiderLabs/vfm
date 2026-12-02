@@ -1,6 +1,5 @@
-
 import type { Request } from 'express';
-import { asc, eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { clerkClient } from '@clerk/express';
 import { db } from '../db/client.js';
 import { users, type User } from '../db/schema.js';
@@ -60,7 +59,7 @@ function subtreeIds(actorId: string, all: User[]): Set<string> {
 }
 
 export async function listManageable(actor: User): Promise<User[]> {
-    const all = await db.select().from(users).orderBy(asc(users.createdAt));
+    const all = await db.select().from(users).orderBy(desc(users.updatedAt), desc(users.createdAt)); // newest or most recently changed first
     const ids = subtreeIds(actor.id, all);
     return all.filter((u) => ids.has(u.id));
 }
