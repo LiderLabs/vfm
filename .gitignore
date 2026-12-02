@@ -1,8 +1,5 @@
-node_modules
-dist
+.DS_Store
 .env
 .env.*
 !.env.example
-seed/users.json
-*.log
-.DS_Store
+node_modules/
