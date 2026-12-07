@@ -1,5 +1,8 @@
-import { useState } from "react";
-import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import { useAuth } from "@clerk/react";
+import { useCmsAuth } from "../auth/CmsAuth";
+import { WEBSITE_PAGES, listCmsPages } from "../../api/pages";
 
 // ========================================================
 // HAND-DRAWN ICONS FOR SIDEBAR
@@ -30,21 +33,148 @@ const HandDrawnNews = () => (
   </svg>
 );
 
+const HandDrawnPages = () => (
+  <svg width="22" height="22" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M14 6 L30 6 L38 14 L38 36 C38 37.5 36.5 38 35 38 L14 38 C12.5 38 12 37 12 36 L12 8 C12 6.8 13 6 14 6 Z" />
+    <path d="M30 6 L30 14 L38 14" />
+    <path d="M18 24 L32 24" strokeWidth="2" />
+    <path d="M18 30 L26 30" strokeWidth="2" />
+    <path d="M18 42 L40 42" strokeWidth="2" />
+  </svg>
+);
+
+const HandDrawnUsers = () => (
+  <svg width="22" height="22" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="19" cy="16" r="6" />
+    <path d="M7 40 C7 31 12 27 19 27 C26 27 31 31 31 40" />
+    <circle cx="34" cy="18" r="4.5" />
+    <path d="M34 27 C39 27 42 30 42 37" />
+  </svg>
+);
+
 export default function CMSLayout() {
   const location = useLocation();
-  const navigate = useNavigate();
+  const { getToken } = useAuth();
+  const { me, logout, hasPermission } = useCmsAuth();
+  const displayName = [me?.firstName, me?.lastName].filter(Boolean).join(" ") || me?.email || "User";
+  const roleLabel = me?.role ? me.role.charAt(0).toUpperCase() + me.role.slice(1) : "";
   const [isSidebarOpen, setIsSidebarOpen] = useState(true);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const onPagesRoute = location.pathname.startsWith("/cms/pages");
+  const [pagesOpen, setPagesOpen] = useState(onPagesRoute);
+  const [cmsPages, setCmsPages] = useState(null); // null until loaded; falls back to the built-in list
+
+  // The dropdown lists what the API holds (so a newly added page appears by itself).
+  useEffect(() => {
+    let cancelled = false;
+    listCmsPages(getToken)
+      .then((rows) => !cancelled && setCmsPages(rows))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [getToken]);
+
+  const pageItems = (cmsPages ?? WEBSITE_PAGES).map((p) => ({ slug: p.slug, title: p.title, status: p.status ?? null }));
 
   const menuItems = [
     { name: "Dashboard", path: "/cms/dashboard", icon: HandDrawnDashboard },
     { name: "Homepage", path: "/cms/homepage", icon: HandDrawnHome },
     { name: "Publications", path: "/cms/publications", icon: HandDrawnNews },
-  ];
+    { name: "Users", path: "/cms/users", icon: HandDrawnUsers, permission: "users:manage" },
+  ].filter((item) => !item.permission || hasPermission(item.permission));
 
-  const handleLogout = () => {
-    navigate("/cms/login");
+  // The "Pages" group sits right after Homepage.
+  const PAGES_AFTER = "Homepage";
+
+  const pageTitleFor = () => {
+    const match = location.pathname.match(/^\/cms\/pages\/([^/]+)/);
+    if (match) return pageItems.find((p) => p.slug === match[1])?.title ?? "Pages";
+    if (onPagesRoute) return "Pages";
+    return menuItems.find((item) => item.path === location.pathname)?.name || "Admin Panel";
   };
+
+  const isDashboardRoute = location.pathname === "/cms/dashboard";
+
+  const linkStyle = (active, nested = false) => ({
+    display: "flex",
+    alignItems: "center",
+    justifyContent: isSidebarOpen || nested ? "flex-start" : "center",
+    gap: nested ? "10px" : "16px",
+    padding: nested ? "9px 14px 9px 52px" : "14px",
+    borderRadius: "10px",
+    textDecoration: "none",
+    color: active ? "#001F3F" : "#CBD5E1",
+    backgroundColor: active ? "#FCD116" : "transparent",
+    fontWeight: active ? "700" : "500",
+    fontSize: nested ? "14px" : "16px",
+    transition: "all 0.2s ease",
+    whiteSpace: "nowrap",
+  });
+
+  const renderItem = (item) => {
+    const Icon = item.icon;
+    return (
+      <Link key={item.name} to={item.path} title={item.name} style={linkStyle(location.pathname === item.path)}>
+        <span style={{ display: "flex", alignItems: "center", flexShrink: 0 }}><Icon /></span>
+        {isSidebarOpen && <span>{item.name}</span>}
+      </Link>
+    );
+  };
+
+  const pagesGroup = (
+    <div key="pages-group">
+      <button
+        type="button"
+        onClick={() => {
+          if (isSidebarOpen) setPagesOpen(!pagesOpen);
+          else {
+            setIsSidebarOpen(true);
+            setPagesOpen(true);
+          }
+        }}
+        aria-expanded={pagesOpen}
+        aria-controls="cms-pages-list"
+        title="Pages"
+        style={{
+          ...linkStyle(onPagesRoute && !pagesOpen),
+          width: "100%",
+          border: "none",
+          cursor: "pointer",
+          font: "inherit",
+          fontSize: "16px",
+          boxSizing: "border-box",
+          fontWeight: onPagesRoute ? 700 : 500,
+          color: onPagesRoute && !pagesOpen ? "#001F3F" : onPagesRoute ? "#FFFFFF" : "#CBD5E1",
+        }}
+      >
+        <span style={{ display: "flex", alignItems: "center", flexShrink: 0 }}><HandDrawnPages /></span>
+        {isSidebarOpen && (
+          <>
+            <span style={{ flex: 1, textAlign: "left" }}>Pages</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true" style={{ transition: "transform 0.2s", transform: pagesOpen ? "rotate(180deg)" : "none" }}>
+              <polyline points="6 9 12 15 18 9"></polyline>
+            </svg>
+          </>
+        )}
+      </button>
+
+      {isSidebarOpen && pagesOpen && (
+        <div id="cms-pages-list" style={{ display: "flex", flexDirection: "column", gap: "2px", margin: "4px 0 6px" }}>
+          {pageItems.map((p) => (
+            <Link key={p.slug} to={`/cms/pages/${p.slug}`} style={linkStyle(location.pathname === `/cms/pages/${p.slug}`, true)}>
+              <span
+                aria-hidden="true"
+                title={p.status === "published" ? "Published" : p.status === "draft" ? "Draft" : ""}
+                style={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, backgroundColor: p.status === "published" ? "#10B981" : p.status === "draft" ? "#64748B" : "transparent" }}
+              />
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{p.title}</span>
+            </Link>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 
   return (
     <div style={{ display: "flex", height: "100vh", backgroundColor: "#00172E", fontFamily: "'Inter', sans-serif" }}>
@@ -167,33 +297,9 @@ export default function CMSLayout() {
             </div>
           )}
           
-          {menuItems.map((item) => {
-            const isActive = location.pathname === item.path;
-            const Icon = item.icon;
-            return (
-              <Link
-                key={item.name}
-                to={item.path}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: isSidebarOpen ? "flex-start" : "center",
-                  gap: "16px",
-                  padding: "14px",
-                  borderRadius: "10px",
-                  textDecoration: "none",
-                  color: isActive ? "#001F3F" : "#CBD5E1",
-                  backgroundColor: isActive ? "#FCD116" : "transparent",
-                  fontWeight: isActive ? "700" : "500",
-                  transition: "all 0.2s ease",
-                  whiteSpace: "nowrap"
-                }}
-              >
-                <span style={{ display: "flex", alignItems: "center", flexShrink: 0 }}><Icon /></span>
-                {isSidebarOpen && <span>{item.name}</span>}
-              </Link>
-            );
-          })}
+          {menuItems.flatMap((item) =>
+            item.name === PAGES_AFTER ? [renderItem(item), pagesGroup] : [renderItem(item)]
+          )}
         </nav>
 
         {/* SIDEBAR BASE: ADMIN PROFILE */}
@@ -216,12 +322,12 @@ export default function CMSLayout() {
             onMouseLeave={(e) => { if (!isProfileOpen) e.currentTarget.style.backgroundColor = "transparent"; }}
           >
             <div style={{ width: "36px", height: "36px", borderRadius: "50%", backgroundColor: "#FCD116", color: "#001F3F", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "800", fontSize: "16px", flexShrink: 0 }}>
-              A
+              {displayName.charAt(0).toUpperCase()}
             </div>
             {isSidebarOpen && (
               <div style={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
-                <span style={{ fontSize: "14px", fontWeight: "700", color: "#FFF", whiteSpace: "nowrap" }}>Admin User</span>
-                <span style={{ fontSize: "12px", color: "#94A3B8", whiteSpace: "nowrap" }}>Content Manager</span>
+                <span style={{ fontSize: "14px", fontWeight: "700", color: "#FFF", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{displayName}</span>
+                <span style={{ fontSize: "12px", color: "#94A3B8", whiteSpace: "nowrap" }}>{roleLabel}</span>
               </div>
             )}
           </div>
@@ -248,7 +354,7 @@ export default function CMSLayout() {
                 <span style={{ fontSize: "14px", fontWeight: "600", color: "#E2E8F0" }}>My Profile</span>
               </div>
               <div 
-                onClick={handleLogout}
+                onClick={logout}
                 style={{ padding: "14px 16px", cursor: "pointer", transition: "background 0.2s" }} 
                 onMouseEnter={(e) => e.currentTarget.style.backgroundColor = "rgba(251, 113, 133, 0.1)"} 
                 onMouseLeave={(e) => e.currentTarget.style.backgroundColor = "transparent"}
@@ -277,7 +383,7 @@ export default function CMSLayout() {
           zIndex: 5
         }}>
           <h1 style={{ margin: 0, fontSize: "20px", fontWeight: "800", color: "#0F172A" }}>
-            {menuItems.find(item => item.path === location.pathname)?.name || "Admin Panel"}
+            {pageTitleFor()}
           </h1>
           
           <div style={{ display: "flex", alignItems: "center", gap: "24px" }}>
@@ -302,7 +408,7 @@ export default function CMSLayout() {
           </div>
         </header>
 
-        <main style={{ flex: 1, backgroundColor: "#00172E", overflowY: "auto" }}>
+        <main style={{ flex: 1, backgroundColor: isDashboardRoute ? "#00172E" : "#F1F5F9", padding: isDashboardRoute ? 0 : "32px", overflowY: "auto" }}>
           <Outlet />
         </main>
       </div>

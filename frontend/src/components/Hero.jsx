@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
-import { getHomepageData, LS_HOMEPAGE_EVENT } from "../cms/services/mockData";
+import { usePublicHomepage } from "../api/homepage";
 
 // ========================================================
 // 1. COLORFUL HAND-DRAWN ICONS (From OpenData)
@@ -45,17 +45,10 @@ const HandDrawnInvestigation = () => (
 );
 
 export default function Hero() {
-  const [data, setData] = useState(() => getHomepageData());
+  const data = usePublicHomepage();
   const [currentSlide, setCurrentSlide] = useState(0);
   const touchStart = useRef(null);
   const touchEnd = useRef(null);
-
-  // Listen for CMS updates
-  useEffect(() => {
-    const refresh = () => setData(getHomepageData());
-    window.addEventListener(LS_HOMEPAGE_EVENT, refresh);
-    return () => window.removeEventListener(LS_HOMEPAGE_EVENT, refresh);
-  }, []);
 
   const slides = data.heroSlides;
 

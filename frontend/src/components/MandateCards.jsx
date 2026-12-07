@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, useScroll, useTransform, AnimatePresence } from "framer-motion";
 import { ChevronDown } from "lucide-react";
-import { getHomepageData, LS_HOMEPAGE_EVENT } from "../cms/services/mockData";
+import { usePublicHomepage } from "../api/homepage";
 
 // ========================================================
 // 1. CORE MANDATE HAND-DRAWN ICONS
@@ -190,14 +190,7 @@ const StackSection = ({ children, index }) => {
 
 export default function MandateCards() {
   const [openAction, setOpenAction] = useState(null);
-  const [cmsData, setCmsData] = useState(() => getHomepageData());
-
-  // Listen for CMS updates
-  useEffect(() => {
-    const refresh = () => setCmsData(getHomepageData());
-    window.addEventListener(LS_HOMEPAGE_EVENT, refresh);
-    return () => window.removeEventListener(LS_HOMEPAGE_EVENT, refresh);
-  }, []);
+  const cmsData = usePublicHomepage();
 
   const mandates = [
     { title: "Pre-Contract Review", description: "Mandatory VfM certification for major government contracts before they are awarded.", icon: HandDrawnShield },

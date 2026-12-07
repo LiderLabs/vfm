@@ -1,5 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
+import { useAuth } from "@clerk/react";
+import { loadDashboardStats } from "../../api/dashboard";
+import { listCmsPages } from "../../api/pages";
 import {
   getPublications,
   resetPublications,
@@ -42,8 +45,47 @@ const HandDrawnDraft = () => (
   </svg>
 );
 
+const REFRESH_MS = 30_000;
+
+// "3 hours ago", "Yesterday", "12 Nov 2026"
+function timeAgo(iso) {
+  const t = new Date(iso).getTime();
+  if (!iso || Number.isNaN(t)) return "-";
+  const mins = Math.floor((Date.now() - t) / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins} min ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs} hour${hrs === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hrs / 24);
+  if (days === 1) return "Yesterday";
+  if (days < 7) return `${days} days ago`;
+  return new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
 export default function CMSDashboard() {
+  const { getToken } = useAuth();
   const [pubCount, setPubCount] = useState(() => getPublications().length);
+  // Live figures from the API. They start at 0 and are replaced as soon as the API answers.
+  const [live, setLive] = useState({ activePages: 0, draftContent: 0, mediaAssets: 0 });
+  const [apiPages, setApiPages] = useState([]);
+  const [loadFailed, setLoadFailed] = useState(false);
+
+  const refresh = useCallback(async () => {
+    try {
+      const [s, pages] = await Promise.all([loadDashboardStats(getToken), listCmsPages(getToken)]);
+      setLive({ activePages: s.activePages ?? 0, draftContent: s.draftContent ?? 0, mediaAssets: s.mediaAssets ?? 0 });
+      setApiPages(pages);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true); // keep showing the last known figures
+    }
+  }, [getToken]);
+
+  useEffect(() => {
+    refresh();
+    const timer = setInterval(refresh, REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [refresh]);
   
   // Hero Carousel State
   const [currentSlide, setCurrentSlide] = useState(0);
@@ -106,20 +148,24 @@ export default function CMSDashboard() {
   };
 
   const stats = [
-    { label: "Active Pages", value: "6", trend: "All systems online", isUp: true, color: "#FCD116", icon: <HandDrawnPage />, bg: "rgba(252, 209, 22, 0.12)" },
-    { label: "Published Notices", value: String(pubCount), trend: "+1 this month", isUp: true, color: "#10B981", icon: <HandDrawnNotice />, bg: "rgba(16, 185, 129, 0.12)" },
-    { label: "Media Assets", value: "24", trend: "3 pending review", isUp: null, color: "#38BDF8", icon: <HandDrawnImage />, bg: "rgba(56, 189, 248, 0.12)" },
-    { label: "Draft Content", value: "2", trend: "Needs approval", isUp: false, color: "#FB7185", icon: <HandDrawnDraft />, bg: "rgba(251, 113, 133, 0.12)" },
+    { label: "Active Pages", value: String(live.activePages), trend: loadFailed ? "Could not refresh" : "Published on the site", isUp: !loadFailed, color: "#FCD116", icon: <HandDrawnPage />, bg: "rgba(252, 209, 22, 0.12)" },
+    { label: "Published Notices", value: String(pubCount), trend: "Saved in this browser", isUp: null, color: "#10B981", icon: <HandDrawnNotice />, bg: "rgba(16, 185, 129, 0.12)" },
+    { label: "Media Assets", value: String(live.mediaAssets), trend: "Uploads coming soon", isUp: null, color: "#38BDF8", icon: <HandDrawnImage />, bg: "rgba(56, 189, 248, 0.12)" },
+    { label: "Draft Content", value: String(live.draftContent), trend: live.draftContent > 0 ? "Not published yet" : "All caught up", isUp: live.draftContent > 0 ? false : true, color: "#FB7185", icon: <HandDrawnDraft />, bg: "rgba(251, 113, 133, 0.12)" },
   ];
 
   const recentPubs = getPublications().slice(0, 4);
 
-  const recentlyUpdatedPages = [
-    { name: "Homepage", updated: "2 hours ago", editor: "Admin", link: "/cms/homepage" },
-    { name: "About Us", updated: "Yesterday", editor: "Admin", link: "/cms/about" },
-    { name: "What We Do", updated: "2 days ago", editor: "Admin", link: "/cms/what-we-do" },
-    { name: "Contact Us", updated: "1 week ago", editor: "Admin", link: "/cms/contact" },
-  ];
+  // The four pages edited most recently, straight from the API. Each links to its editor.
+  const recentlyUpdatedPages = [...apiPages]
+    .sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
+    .slice(0, 4)
+    .map((p) => ({
+      name: p.title,
+      editor: p.status === "published" ? "Published" : "Draft",
+      updated: timeAgo(p.updatedAt),
+      link: `/cms/pages/${p.slug}`,
+    }));
 
   const handleResetDemo = () => {
     if (window.confirm("This will remove custom demo changes and restore the original content. Continue?")) {
@@ -337,7 +383,7 @@ export default function CMSDashboard() {
           <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", minWidth: "500px" }}>
             <thead>
               <tr style={{ backgroundColor: "rgba(255, 255, 255, 0.03)", borderBottom: "1px solid rgba(255, 255, 255, 0.08)" }}>
-                {["Page Name", "Editor", "Last Modified", "Action"].map((h) => (
+                {["Page Name", "Status", "Last Modified", "Action"].map((h) => (
                   <th key={h} style={{ padding: "12px 14px", fontSize: "11px", fontWeight: "800", color: "#94A3B8", textTransform: "uppercase", letterSpacing: "0.5px" }}>
                     {h}
                   </th>
@@ -345,6 +391,13 @@ export default function CMSDashboard() {
               </tr>
             </thead>
             <tbody>
+              {recentlyUpdatedPages.length === 0 && (
+                <tr>
+                  <td colSpan={4} style={{ padding: "20px 14px", fontSize: "13px", color: "#94A3B8" }}>
+                    {loadFailed ? "Could not load pages." : "Loading pages…"}
+                  </td>
+                </tr>
+              )}
               {recentlyUpdatedPages.map((page, i) => (
                 <tr
                   key={i}
