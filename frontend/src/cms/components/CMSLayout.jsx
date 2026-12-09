@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
+import { Mail } from "lucide-react";
 import { useAuth } from "@clerk/react";
 import { useCmsAuth } from "../auth/CmsAuth";
 import { WEBSITE_PAGES, listCmsPages } from "../../api/pages";
@@ -81,6 +82,7 @@ export default function CMSLayout() {
     { name: "Dashboard", path: "/cms/dashboard", icon: HandDrawnDashboard },
     { name: "Homepage", path: "/cms/homepage", icon: HandDrawnHome },
     { name: "Publications", path: "/cms/publications", icon: HandDrawnNews },
+    { name: "Messages", path: "/cms/messages", icon: () => <Mail size={22} strokeWidth={2.5} />, permission: "submissions:read" },
     { name: "Users", path: "/cms/users", icon: HandDrawnUsers, permission: "users:manage" },
   ].filter((item) => !item.permission || hasPermission(item.permission));
 

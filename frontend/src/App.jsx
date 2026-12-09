@@ -5,6 +5,7 @@ import ScrollToTop from "./components/ScrollToTop";
 import FloatingHelpButton from "./components/FloatingHelpButton";
 import ManageUsers from "./cms/pages/ManageUsers";
 import ManagePage from "./cms/pages/ManagePage";
+import ManageMessages from "./cms/pages/ManageMessages";
 import WriteGate from "./cms/components/WriteGate";
 import CmsPageContent from "./components/CmsPageContent";
 // Public Pages
@@ -67,6 +68,7 @@ function Layout() {
             <Route path="pages/:slug" element={<ManagePage />} />
             <Route path="publications" element={<WriteGate><ManagePublications /></WriteGate>} />
             <Route path="sanctions" element={<WriteGate><ManageSanctions /></WriteGate>} />
+            <Route path="messages" element={<ManageMessages />} />
             <Route path="users" element={<ManageUsers />} />
           </Route>
         </Routes>

@@ -102,3 +102,27 @@ export const pages = pgTable(
 );
 
 export type PageRow = typeof pages.$inferSelect;
+
+// ---------------------------------------------------------------------------
+// Messages from the public website
+// ---------------------------------------------------------------------------
+
+// One row per message sent through the /contact form. Staff read these in the CMS inbox and move
+// them through: new -> in_progress -> resolved (or spam). Nothing is ever deleted from the CMS.
+export const contactMessages = pgTable(
+  'contact_messages',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    name: text('name').notNull(),
+    email: text('email').notNull(),
+    department: text('department').notNull(),
+    message: text('message').notNull(),
+    status: text('status').notNull().default('new'), // 'new' | 'in_progress' | 'resolved' | 'spam'
+    handledBy: uuid('handled_by').references(() => users.id, { onDelete: 'set null' }), // last staff member to change the status
+    handledAt: timestamp('handled_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index('contact_messages_status_created_idx').on(t.status, t.createdAt)],
+);
+
+export type ContactMessageRow = typeof contactMessages.$inferSelect;

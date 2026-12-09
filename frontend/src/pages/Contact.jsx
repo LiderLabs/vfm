@@ -1,21 +1,26 @@
 import { useState } from "react";
+import { sendContactMessage } from "../api/contact";
 
 export default function Contact() {
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    department: "General Inquiry",
-    message: ""
-  });
+  const emptyForm = { name: "", email: "", department: "General Inquiry", message: "", website: "" };
+  const [formData, setFormData] = useState(emptyForm);
+  const [status, setStatus] = useState({ state: "idle", error: "" }); // idle | sending | sent | error
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    alert("Thank you. Your message has been routed to the appropriate department.");
-    setFormData({ name: "", email: "", department: "General Inquiry", message: "" });
+    if (status.state === "sending") return;
+    setStatus({ state: "sending", error: "" });
+    try {
+      await sendContactMessage(formData);
+      setFormData(emptyForm);
+      setStatus({ state: "sent", error: "" });
+    } catch (err) {
+      setStatus({ state: "error", error: err.message });
+    }
   };
 
   return (
@@ -86,12 +91,12 @@ export default function Contact() {
           <div style={{ backgroundColor: "#FFFFFF", borderRadius: "16px", padding: "40px", boxShadow: "0 10px 30px rgba(0,0,0,0.05)", border: "1px solid #E2E8F0", width: "100%", boxSizing: "border-box" }}>
             <h2 style={{ fontSize: "28px", fontWeight: "800", color: "#001F3F", margin: "0 0 32px 0" }}>Send a Message</h2>
             
-            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "24px", width: "100%" }}>
+            <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "24px", width: "100%", position: "relative" }}>
               
               <div style={{ width: "100%" }}>
                 <label style={{ display: "block", fontSize: "14px", fontWeight: "700", color: "#0F172A", marginBottom: "8px" }}>Full Name</label>
                 <input 
-                  type="text" name="name" value={formData.name} onChange={handleChange} required placeholder="John Doe"
+                  type="text" name="name" value={formData.name} onChange={handleChange} required maxLength={120} placeholder="John Doe"
                   style={{ width: "100%", padding: "14px", borderRadius: "8px", border: "1px solid #CBD5E1", fontSize: "16px", outline: "none", transition: "border 0.2s", boxSizing: "border-box" }}
                   onFocus={(e) => e.target.style.border = "1px solid #001F3F"}
                   onBlur={(e) => e.target.style.border = "1px solid #CBD5E1"}
@@ -125,16 +130,35 @@ export default function Contact() {
               <div style={{ width: "100%" }}>
                 <label style={{ display: "block", fontSize: "14px", fontWeight: "700", color: "#0F172A", marginBottom: "8px" }}>Message</label>
                 <textarea 
-                  name="message" value={formData.message} onChange={handleChange} required rows="5" placeholder="How can we help you?"
+                  name="message" value={formData.message} onChange={handleChange} required minLength={10} maxLength={5000} rows="5" placeholder="How can we help you?"
                   style={{ width: "100%", padding: "14px", borderRadius: "8px", border: "1px solid #CBD5E1", fontSize: "16px", outline: "none", resize: "vertical", transition: "border 0.2s", boxSizing: "border-box" }}
                   onFocus={(e) => e.target.style.border = "1px solid #001F3F"}
                   onBlur={(e) => e.target.style.border = "1px solid #CBD5E1"}
                 />
               </div>
 
+              {/* Honeypot: hidden from people, but bots fill it in and are discarded by the server. */}
+              <div aria-hidden="true" style={{ position: "absolute", left: "-10000px", width: "1px", height: "1px", overflow: "hidden" }}>
+                <label>
+                  Leave this field empty
+                  <input type="text" name="website" value={formData.website} onChange={handleChange} tabIndex={-1} autoComplete="off" />
+                </label>
+              </div>
+
+              {status.state === "sent" && (
+                <div role="status" style={{ backgroundColor: "#ECFDF5", border: "1px solid #A7F3D0", color: "#065F46", padding: "14px 16px", borderRadius: "8px", fontSize: "15px", fontWeight: "600" }}>
+                  Thank you. Your message has been received and will be routed to the appropriate department.
+                </div>
+              )}
+              {status.state === "error" && (
+                <div role="alert" style={{ backgroundColor: "#FEF2F2", border: "1px solid #FECACA", color: "#991B1B", padding: "14px 16px", borderRadius: "8px", fontSize: "15px", fontWeight: "600" }}>
+                  {status.error}
+                </div>
+              )}
+
               {/* APPLIED THE CSS CLASS HERE */}
-              <button type="submit" className="submit-btn-fix">
-                Submit Message
+              <button type="submit" className="submit-btn-fix" disabled={status.state === "sending"} style={status.state === "sending" ? { opacity: 0.7 } : undefined}>
+                {status.state === "sending" ? "Sending…" : "Submit Message"}
               </button>
             </form>
           </div>

@@ -9,11 +9,19 @@ export const ROLE_DEFINITIONS = [
 
 export type RoleKey = (typeof ROLE_DEFINITIONS)[number]['key'];
 
-export type Permission = 'users:manage' | 'content:read' | 'content:write' | 'content:publish';
+export type Permission =
+  | 'users:manage'
+  | 'content:read'
+  | 'content:write'
+  | 'content:publish'
+  // Messages and forms sent in through the public website. Kept separate from content:* because
+  // some of it is sensitive (whistleblower reports, later steps), so viewers get none of it.
+  | 'submissions:read'
+  | 'submissions:manage';
 
 export const ROLE_PERMISSIONS: Record<RoleKey, Permission[]> = {
-  admin: ['users:manage', 'content:read', 'content:write', 'content:publish'],
-  editor: ['content:read', 'content:write', 'content:publish'],
+  admin: ['users:manage', 'content:read', 'content:write', 'content:publish', 'submissions:read', 'submissions:manage'],
+  editor: ['content:read', 'content:write', 'content:publish', 'submissions:read', 'submissions:manage'],
   viewer: ['content:read'],
 };
 
